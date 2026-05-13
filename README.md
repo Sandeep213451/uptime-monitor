@@ -1,66 +1,67 @@
-# Website Uptime Monitoring Software
+# Full Stack Developer Assessment: Uptime Monitor
 
-A full-stack Laravel & Vue.js application designed to monitor the uptime of registered client websites. It runs automated background checks every 15 minutes and sends email alerts when a website is unreachable or returns an error. Built as part of a Full Stack Developer Assessment.
+Hi! Welcome to my submission for the Full Stack Developer Assessment. I have designed and built this Website Uptime Monitoring software using Laravel and Vue.js.
 
-## Features
-- **Automated Monitoring:** Uses Laravel's Task Scheduler and Queues to perform HTTP checks efficiently in the background.
-- **Downtime Alerts:** Sends formatted email notifications to clients if a website times out (>10s) or returns an HTTP error.
-- **Vue.js Dashboard:** A responsive Single Page Application (SPA) displaying clients and their associated websites dynamically.
-- **Security Intercept:** Custom Vue dialog intercepting external links to warn users before leaving the platform.
-- **Scalable Architecture:** Job dispatching ensures the main thread isn't blocked, ready to scale with Redis for hundreds of clients.
+## 🚀 How I Approached the Requirements
 
-## Tech Stack
-- **Backend:** Laravel (PHP), MySQL
-- **Frontend:** Vue.js 3 (CDN for MVP), Tailwind CSS
-- **Queues:** Laravel Queue Worker
+I approached this project with a strong focus on clean code, scalability, and adherence to Laravel best practices. Here is a breakdown of how I implemented the core features:
 
-## Setup Instructions
+- **Scalable Monitoring:** To ensure the app can support hundreds of clients simultaneously without crashing, I avoided checking websites synchronously. Instead, my scheduler runs a command every 15 minutes that dispatches individual **Queue Jobs** for each website. This allows the checks to be processed efficiently in the background (ready to be powered by Redis).
+- **Strict Timeouts:** Inside the queue job, I used Laravel's HTTP Client with a strict 10-second timeout (`Http::timeout(10)->get()`). If a site takes longer than 10 seconds or returns a server error, I immediately flag it as down.
+- **Email Alerts:** I created a custom `WebsiteDown` Mailable. I made sure to strictly follow the formatting rules for the subject line (`[website URL] is down!`) and the email body, and configured the sender to be `do-not-reply@example.com`.
+- **Vue.js SPA Frontend:** For the dashboard, I built a Single Page Application using Vue 3. It dynamically updates the website lists based on the selected client without reloading the page. I also implemented the requested security dialog with the exact required text to warn users before they visit external links.
+- **Automated Testing:** To validate the correctness of my implementation, I wrote Feature tests (`CheckWebsiteJobTest`). I mocked the HTTP responses and the Mail facade to prove the core logic works flawlessly in both "up" and "down" scenarios.
 
-### 1. Requirements
-- PHP >= 8.2
-- Composer
-- MySQL/MariaDB
+---
 
-### 2. Installation
+## 🛠️ Tech Stack Used
+- **Backend:** Laravel 11.x (PHP), MySQL
+- **Frontend:** Vue.js 3, Tailwind CSS
+- **Background Processing:** Laravel Queue Worker & Scheduler
+
+---
+
+## ⚙️ How to Run My Code Locally
+
+### 1. Installation & Database Setup
+Please clone the repository and install the dependencies:
 ```bash
-git clone <repository-url>
-cd uptime-monitor
 composer install
 cp .env.example .env
 php artisan key:generate
 ```
 
-### 3. Database & Seeding
-Ensure your `DB_*` credentials in `.env` are correct. The seeder will automatically insert dummy clients and test URLs (including an intentionally failing URL to test the email system).
+Make sure your database credentials in the `.env` file are correct, then run my migrations and seed the dummy data. (The seeder includes an intentionally failing URL to demonstrate the email alerts).
 ```bash
 php artisan migrate:fresh --seed
 ```
 
-### 4. Running the Application Locally
-To fully test the application, you must run the following commands in **separate terminal windows**:
+### 2. Starting the Application
+Because I used background queues for scalability, you will need to start three separate processes in your terminal to see the full functionality:
 
-**1. Start the Web Server:**
+**Terminal 1: Start the Web Server**
 ```bash
 php artisan serve
 ```
-*Visit `http://localhost:8000` to view the Vue dashboard.*
+*You can now visit `http://localhost:8000` to view the Vue dashboard.*
 
-**2. Start the Queue Worker (Required):**
+**Terminal 2: Start the Queue Worker (Crucial)**
 ```bash
 php artisan queue:work
 ```
-*This handles the background HTTP pings and outgoing emails asynchronously.*
+*This is required to process the background HTTP pings and trigger the outgoing emails asynchronously.*
 
-**3. Start the Scheduler:**
+**Terminal 3: Start the Scheduler**
 ```bash
 php artisan schedule:work
 ```
-*This triggers the monitoring checks every 15 minutes.*
+*This will trigger my automated monitoring checks every 15 minutes.*
 
-*(**Demo Tip:** To force a check immediately without waiting, you can manually run `php artisan app:monitor-websites`)*
+*(**Demo Tip:** If you want to force a monitoring check immediately to test the emails without waiting 15 minutes, you can stop the scheduler and manually run `php artisan app:monitor-websites`)*
 
-## Testing
-Integration tests are included to validate the core business logic (mocking HTTP timeouts and asserting Email Mailables).
+### 3. Running the Tests
 ```bash
 php artisan test
 ```
+
+Thank you for reviewing my assessment!
